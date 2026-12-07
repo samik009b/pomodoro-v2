@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en" class="p">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+  />
+  <meta name="theme-color" content="#1d2021" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta
+    name="apple-mobile-web-app-status-bar-style"
+    content="black-translucent"
+  />
+  <title>Pomodoro</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    @property --ac {
+      syntax: "<color>";
+      inherits: true;
+      initial-value: #fe8019;
+    }
+    :root {
+      --bg: #1d2021;
+      --fg: #fbf1c7;
+      --ac: #fe8019;
+      color-scheme: dark;
+      transition: --ac 0.6s;
+    }
+    .z {
+      --ac: #b8bb26;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      overscroll-behavior: none;
+    }
+    body {
+      color: var(--fg);
+      font:
+        600 16px ui-monospace,
+        "SF Mono",
+        Menlo,
+        Consolas,
+        "DejaVu Sans Mono",
+        monospace;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #a {
+      position: fixed;
+      inset: 0;
+      container-type: size;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    #a.rot {
+      inset: auto;
+      top: 0;
+      left: 100%;
+      width: 100dvh;
+      height: 100dvw;
+      transform-origin: 0 0;
+      transform: rotate(90deg);
+    }
+    #f {
+      position: absolute;
+      inset: auto 0 0;
+      height: calc(var(--k, 0) * 100%);
+      background: var(--ac);
+      opacity: 0.13;
+      transition: height 1s linear;
+    }
+    .p #f {
+      transition: height 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    #t {
+      display: flex;
+      align-items: center;
+      font-size: min(32cqw, 70cqh);
+      line-height: 1;
+      font-weight: 700;
+      transition:
+        filter 0.6s,
+        opacity 0.6s;
+    }
+    .p #t {
+      filter: blur(12px);
+      opacity: 0.35;
+    }
+    b {
+      display: flex;
+      font-weight: inherit;
+    }
+    b:last-child {
+      color: var(--ac);
+    }
+    .d {
+      display: inline-block;
+      width: 0.62em;
+      text-align: center;
+    }
+    #t i {
+      font-style: normal;
+      width: 0.3em;
+      text-align: center;
+      color: var(--ac);
+      margin-top: -0.08em;
+    }
+    :root:not(.p) #t i {
+      animation: bl 1s steps(1) infinite;
+    }
+    @keyframes bl {
+      50% {
+        opacity: 0.15;
+      }
+    }
+    @container (orientation:portrait) {
+      #t {
+        flex-direction: column;
+        font-size: min(78cqw, 38cqh);
+        line-height: 0.9;
+      }
+      #t i {
+        display: none;
+      }
+    }
+    #c {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 4cqmin, 32px);
+    }
+    #c > * {
+      opacity: 0;
+      transform: translateY(24px) scale(0.92);
+      transition:
+        opacity 0.3s,
+        transform 0.4s;
+    }
+    .p #c > * {
+      opacity: 1;
+      transform: none;
+      transition:
+        opacity 0.45s calc(var(--i) * 70ms),
+        transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--i) * 70ms);
+    }
+    #ph {
+      color: var(--ac);
+      letter-spacing: 0.2em;
+      font-size: 1rem;
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      font: inherit;
+      color: var(--fg);
+      background: #3c3836;
+      border: 2px solid #665c54;
+      border-radius: 99px;
+      padding: 0.75em 1.3em;
+      cursor: pointer;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      transition:
+        filter 0.2s,
+        transform 0.15s;
+    }
+    .p button {
+      pointer-events: auto;
+    }
+    button:active {
+      transform: scale(0.92);
+    }
+    #go {
+      background: var(--ac);
+      border-color: var(--ac);
+      color: #1d2021;
+      font-size: clamp(1.3rem, 4.5cqmin, 2rem);
+      padding: 0.6em 1.8em;
+      letter-spacing: 0.05em;
+    }
+    .p #go:active {
+      transform: scale(0.92);
+    }
+    button:focus-visible {
+      outline: 3px solid var(--fg);
+      outline-offset: 3px;
+    }
+    @media (hover: hover) {
+      button:hover {
+        filter: brightness(1.2);
+      }
+    }
+    @media (pointer: fine) {
+      #or {
+        display: none;
+      }
+    }
+    svg {
+      width: 1.3em;
+      height: 1.3em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .r {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      margin: -12px;
+      border-radius: 50%;
+      background: var(--ac);
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: -1;
+      animation: rp 0.8s ease-out forwards;
+    }
+    @keyframes rp {
+      to {
+        transform: scale(160);
+        opacity: 0;
+      }
+    }
+  </style>
+  <main id="a">
+    <div id="f"></div>
+    <div id="t">
+      <b><span class="d">2</span><span class="d">5</span></b
+      ><i>:</i><b><span class="d">0</span><span class="d">0</span></b>
+    </div>
+    <div id="c">
+      <div id="ph" style="--i: 0">Focus</div>
+      <button id="go" style="--i: 1">Start</button>
+      <div class="row" style="--i: 2">
+        <button id="rs">↺ Reset</button>
+        <button id="md" title="Switch mode">25 / 5</button>
+        <button id="sk" title="Switch between focus and rest">→ Rest</button>
+        <button id="or" aria-label="Rotate screen">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="9" width="14" height="9" rx="2" />
+            <path d="M8 5h6a4 4 0 0 1 4 4m-2-2 2 2 2-2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      h = document.documentElement,
+      a = $("#a"),
+      T = $("#t"),
+      D = [...document.querySelectorAll(".d")],
+      M = [
+        [25, 5],
+        [50, 5],
+      ];
+    let m = 0,
+      z = 0,
+      left = 15e5,
+      end,
+      id,
+      on = 0,
+      wl,
+      C,
+      rot = false;
+    const dur = () => M[m][z] * 6e4,
+      A = (f, d = 500) =>
+        T.animate(f, { duration: d, easing: "cubic-bezier(.2,.9,.3,1.15)" }),
+      P = (x) => "perspective(700px) rotateX(" + x + "deg)";
+
+    function draw(k) {
+      const s = Math.ceil(left / 1e3),
+        t =
+          (((s / 60) | 0) + "").padStart(2, 0) + ((s % 60) + "").padStart(2, 0);
+      D.forEach((d, i) => {
+        if (d.textContent != t[i]) {
+          d.textContent = t[i];
+          k &&
+            d.animate(
+              [
+                { transform: "translateY(-14%)", opacity: 0.2 },
+                { transform: "none", opacity: 1 },
+              ],
+              { duration: 250, easing: "ease-out" },
+            );
+        }
+      });
+      a.style.setProperty("--k", 1 - s / (dur() / 1e3));
+      document.title =
+        t.slice(0, 2) + ":" + t.slice(2) + (z ? " Rest" : " Focus");
+    }
+    function ui() {
+      h.classList.toggle("z", !!z);
+      $("#ph").textContent = z ? "Rest" : "Focus";
+      $("#go").textContent = left < dur() ? "Resume" : "Start";
+      $("#md").textContent = M[m][0] + " / " + M[m][1];
+      $("#sk").textContent = z ? "→ Focus" : "→ Rest";
+      draw();
+    }
+    function play() {
+      clearInterval(id);
+      on = 1;
+      end = Date.now() + left;
+      id = setInterval(tick, 250);
+      h.classList.remove("p");
+      wake();
+      try {
+        C ??= new AudioContext();
+        C.resume();
+      } catch {}
+    }
+    function halt() {
+      clearInterval(id);
+      on = 0;
+      h.classList.add("p");
+      unwake();
+    }
+    function pause() {
+      left = Math.max(1, end - Date.now());
+      halt();
+      ui();
+    }
+    function tick() {
+      left = end - Date.now();
+      left > 0 ? draw(1) : done();
+    }
+    function done() {
+      halt();
+      beep();
+      navigator.vibrate?.([200, 100, 300]);
+      z ^= 1;
+      left = dur();
+      ui();
+      A([{ transform: P(-90) }, { transform: "none" }], 700);
+    }
+    function toggle() {
+      if (on) {
+        pause();
+        A([{ transform: "scale(1.08)" }, { transform: "none" }], 350);
+      } else {
+        play();
+        A([{ transform: "scale(.85)" }, { transform: "none" }], 500);
+      }
+    }
+    function reset() {
+      z = 0;
+      left = dur();
+      ui();
+      A(
+        [{ transform: "rotate(-200deg) scale(.4)" }, { transform: "none" }],
+        650,
+      );
+    }
+    function mode() {
+      m ^= 1;
+      z = 0;
+      left = dur();
+      ui();
+      A([{ transform: P(90) }, { transform: "none" }], 600);
+    }
+    function phase() {
+      z ^= 1;
+      left = dur();
+      ui();
+      A([{ transform: P(-90) }, { transform: "none" }], 600);
+    }
+    async function wake() {
+      try {
+        const w = await navigator.wakeLock.request("screen");
+        if (on) {
+          unwake();
+          wl = w;
+        } else w.release();
+      } catch {}
+    }
+    function unwake() {
+      wl?.release().catch(() => {});
+      wl = null;
+    }
+    function beep() {
+      try {
+        const o = C.createOscillator(),
+          g = C.createGain(),
+          t = C.currentTime;
+        o.connect(g);
+        g.connect(C.destination);
+        o.frequency.value = 880;
+        g.gain.setValueAtTime(0.35, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 1);
+        o.start();
+        o.stop(t + 1);
+      } catch {}
+    }
+
+    a.onclick = (e) => e.target.closest("button") || toggle();
+    $("#go").onclick = toggle;
+    $("#rs").onclick = reset;
+    $("#md").onclick = mode;
+    $("#sk").onclick = phase;
+    $("#or").onclick = async () => {
+      const want = innerWidth > innerHeight !== rot ? "portrait" : "landscape";
+      try {
+        document.fullscreenElement || (await h.requestFullscreen());
+        await screen.orientation.lock(want);
+        rot = false;
+      } catch {
+        rot = !rot;
+      }
+      a.classList.toggle("rot", rot);
+    };
+    screen.orientation?.addEventListener("change", () => {
+      rot = false;
+      a.classList.remove("rot");
+    });
+    document.addEventListener("click", (e) => {
+      const r = document.createElement("div");
+      r.className = "r";
+      r.style.cssText = "left:" + e.clientX + "px;top:" + e.clientY + "px";
+      document.body.append(r);
+      r.onanimationend = () => r.remove();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (on && !document.hidden) {
+        wake();
+        tick();
+      }
+    });
+    onkeydown = (e) => {
+      if (e.repeat) return;
+      const k = e.key.toLowerCase();
+      if (k === " ") {
+        e.preventDefault();
+        document.activeElement.blur();
+        toggle();
+      } else if (!on && k === "r") reset();
+      else if (!on && k === "m") mode();
+      else if (!on && k === "b") phase();
+    };
+    navigator.serviceWorker?.register("sw.js").catch(() => {});
+    ui();
+  </script>
+</html>
